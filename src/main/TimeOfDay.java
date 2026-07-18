@@ -1,5 +1,7 @@
 package main;
 
+import java.util.Objects;
+
 public class TimeOfDay implements Comparable<TimeOfDay> {
     private int hours;
     private int minutes;
@@ -23,5 +25,18 @@ public class TimeOfDay implements Comparable<TimeOfDay> {
             return Integer.compare(hours, other.hours);
         }
         return Integer.compare(minutes, other.minutes);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof TimeOfDay)) return false;
+        TimeOfDay timeOfDay = (TimeOfDay) o;
+        return (hours == timeOfDay.hours) && (minutes == timeOfDay.minutes);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(hours, minutes);
     }
 }

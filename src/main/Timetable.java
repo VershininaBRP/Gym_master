@@ -5,51 +5,64 @@ import java.util.*;
 
 public class Timetable {
 
-    private HashMap<DayOfWeek, TreeMap<TimeOfDay, TrainingSession>> timetable = new HashMap<>();
+    private HashMap<DayOfWeek, TreeMap<TimeOfDay, List<TrainingSession>>> timetable = new HashMap<>();
 
     public void addNewTrainingSession(TrainingSession trainingSession) {
-        if (!timetable.containsKey(trainingSession.getDayOfWeek())) {
-            timetable.put(trainingSession.getDayOfWeek(), new TreeMap<>());
+        TreeMap<TimeOfDay, List<TrainingSession>> daySessions = timetable.get(trainingSession.getDayOfWeek());
+        if (daySessions == null) {
+            daySessions = new TreeMap<>();
+            timetable.put(trainingSession.getDayOfWeek(), daySessions);
         }
-        timetable.get(trainingSession.getDayOfWeek()).put(trainingSession.getTimeOfDay(), trainingSession);
+
+        List<TrainingSession> sessionsAtTime = daySessions.get(trainingSession.getTimeOfDay());
+        if (sessionsAtTime == null) {
+            sessionsAtTime = new ArrayList<>();
+            daySessions.put(trainingSession.getTimeOfDay(), sessionsAtTime);
+        }
+
+        sessionsAtTime.add(trainingSession);
     }
 
     public Collection<TrainingSession> getTrainingSessionsForDay(DayOfWeek dayOfWeek) {
-        TreeMap<TimeOfDay, TrainingSession> day = timetable.get(dayOfWeek);
+        TreeMap<TimeOfDay, List<TrainingSession>> day = timetable.get(dayOfWeek);
         if (day == null) {
             return Collections.emptyList();
         }
-        return day.values();
+
+        List<TrainingSession> allSessions = new ArrayList<>();
+        for (List<TrainingSession> sessions : day.values()) {
+            allSessions.addAll(sessions);
+        }
+        return allSessions;
     }
 
-    public TrainingSession getTrainingSessionsForDayAndTime(DayOfWeek dayOfWeek, TimeOfDay timeOfDay) {
-        TreeMap<TimeOfDay, TrainingSession> day = timetable.get(dayOfWeek);
+    public List<TrainingSession> getTrainingSessionsForDayAndTime(DayOfWeek dayOfWeek, TimeOfDay timeOfDay) {
+        TreeMap<TimeOfDay, List<TrainingSession>> day = timetable.get(dayOfWeek);
         if (day == null) {
-            return null;
+            return Collections.emptyList();
         }
-        return day.get(timeOfDay);
+
+        List<TrainingSession> sessions = day.get(timeOfDay);
+        return sessions != null ? new ArrayList<>(sessions) : Collections.emptyList();
     }
 
     public List<CounterOfTrainings> getCountByCoaches() {
         HashMap<Coach, Integer> counters = new HashMap<>();
-        for (TreeMap<TimeOfDay, TrainingSession> day : timetable.values()) {
-            for (TrainingSession session : day.values()) {
-                Coach coach = session.getCoach();
-                if (counters.containsKey(coach)) {
-                    counters.put(coach, counters.get(coach) + 1);
-                } else {
-                    counters.put(coach, 1);
+        for (TreeMap<TimeOfDay, List<TrainingSession>> day : timetable.values()) {
+            for (List<TrainingSession> sessions : day.values()) {
+                for (TrainingSession session : sessions) {
+                    Coach coach = session.getCoach();
+                    counters.put(coach, counters.getOrDefault(coach, 0) + 1);
                 }
             }
         }
 
         List<CounterOfTrainings> result = new ArrayList<>();
-        for (Coach coach : counters.keySet()) {
-            result.add(new CounterOfTrainings(coach, counters.get(coach)));
+        for (Map.Entry<Coach, Integer> entry : counters.entrySet()) {
+            result.add(new CounterOfTrainings(entry.getKey(), entry.getValue()));
         }
 
         Collections.sort(result);
-
         return result;
     }
 }
